@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BluXabi | Real-life Spanish practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3faf8;color:#142c2a;font:1rem/1.55 system-ui,sans-serif}main{max-width:48rem;margin:auto;padding:clamp(1rem,4vw,2.25rem)}h1,h2,h3{line-height:1.15;margin:.35rem 0 .6rem}h1{font-size:clamp(2.3rem,7vw,4rem);letter-spacing:-.055em}p{margin:.45rem 0 .9rem}header{padding:1rem 0 .6rem}.brand{color:#096353;text-transform:uppercase;letter-spacing:.16em;font-weight:800;font-size:.8rem}.panel{margin:1rem 0;padding:clamp(1rem,4vw,1.6rem);background:white;border:1px solid #b9d7ce;border-radius:1.3rem;box-shadow:0 9px 25px #0c332411}.muted{color:#395954}.example{border-left:4px solid #0b826d;padding:.55rem .85rem;background:#eef8f4;border-radius:.25rem}.phonetic{letter-spacing:.025em}.sound-line{margin-top:.8rem}.example strong{font-size:1.25rem;display:block}button,a.button{min-height:44px;border-radius:.65rem;border:1px solid #0a6756;background:#086451;color:white;font:inherit;font-weight:700;padding:.6rem .9rem;cursor:pointer;text-decoration:none}button.secondary{background:white;color:#095b4e}button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #b65100;outline-offset:3px}button:disabled{opacity:.65;cursor:default}.actions{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}.paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}.paths button{text-align:left}input{width:100%;min-height:48px;font:inherit;border:1px solid #527a70;border-radius:.65rem;padding:.65rem;margin:.25rem 0 .7rem;background:white;color:#142c2a}.result{margin:.75rem 0}.eyebrow{font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:#096353;font-weight:750}details{margin:.75rem 0}summary{cursor:pointer;font-weight:650}a{color:#075b52}small{display:block}.note{font-size:.91rem}.badge{padding:.2rem .55rem;border-radius:1rem;background:#dcefe8;display:inline-block;margin-bottom:.5rem}@media(max-width:500px){.paths{grid-template-columns:1fr}.paths button{text-align:center}}
+</style>
+<main><header><p><a href="./">← BluXabi home</a> · <a href="word-lookup.html">Spanish–English word lookup</a></p><div class="brand">BluXabi · Practice</div><h1>Use Spanish in real life.</h1><p>Learn one pattern. Use it somewhere new. See what you remember without hints.</p></header>
+<nav class="paths" aria-label="Choose a practice path" id="paths"></nav>
+<div class="panel" id="lesson" aria-labelledby="current"></div>
+<p id="storage" class="note muted"></p>
+<details><summary>About this practice</summary><p>Only progress, timing and hint use are kept on this device when storage is available. Your typed answers are not stored or sent. The checker recognises a small set of reviewed forms, not every valid Spanish reply. Preview mode never counts towards real progress.</p><p>Language reference: <a href="https://geolexi.cervantes.es/">Instituto Cervantes GEOLEXI</a>. Examples and tests are original. This is not a proficiency assessment.</p><button class="secondary" id="reset" type="button">Clear this pilot’s progress</button><p id="resetMsg" role="status"></p></details>
+</main>
+<script>
+const BX = (() => {
+  const DAY = 86400000;
+  const normalize = (s) => s.normalize("NFC").toLowerCase().replace(/[\p{P}\p{S}]/gu, " ").trim().replace(/\s+/g, " ");
+  const accents = (s) => s.replace(/[áéíóú]/g, ch => "aeiou"["áéíóú".indexOf(ch)]);
+  function score(s, q) {
+    const n = normalize(s);
+    if (!n) return "empty";
+    const keys = [q.answer,...q.accept].map(normalize);
+    if (keys.includes(n)) return "match";
+    if (keys.some(k => accents(k) === accents(n))) return "accent";
+    return "unknown";
+  }
+  function entry(m, id, step) { return m[id]?.[step] ?? null; }
+  function due(m, id, step) {
+    if (step===0) return 0;
+    const first = entry(m,id,0), prior=entry(m,id,step-1);
+    if (!first?.doneAt || !prior?.doneAt) return Infinity;
+    return step===1 ? first.doneAt + DAY : Math.max(first.doneAt+7*DAY,prior.doneAt);
+  }
+  function record(m,id,step,event,now,result) {
+    const e=(m[id]??= {})[step]??= {openedAt:now,assist:false,tries:0,first:null,doneAt:null};
+    if (e.doneAt) return e;
+    if (event==="hint"||event==="reveal") e.assist=true;
+    if (event==="check") {
+      e.tries++;
+      if(e.tries===1) e.first=e.assist ? "assisted" : result==="match" ? "independent" : result==="accent" ? "accent" : "unrecognised";
+      if(result==="match") {e.doneAt=now;e.outcome=e.tries===1&&!e.assist?"independent":"assisted";}
+    }
+    if(event==="finish") {e.doneAt=now;e.outcome="assisted";}
+    return e;
+  }
+  return {score,due,record,entry,DAY};
+})();
+if (typeof module==="object") module.exports=BX;
+
+const lessons=[
+  {
+    "id": "cafe",
+    "name": "Order at a café",
+    "goal": "Ask for a specific drink or snack.",
+    "rule": "Quisiera + what you want. Por favor makes the request polite.",
+    "example": "Quisiera un café, por favor.",
+    "sample": "I’d like a coffee, please.",
+    "note": "You can also say «Me gustaría…». Say «un café» but «una tostada».",
+    "q": [
+      {
+        "en": "Ask for a tea, please.",
+        "answer": "Quisiera un té, por favor.",
+        "accept": [
+          "Quisiera un té",
+          "Me gustaría un té",
+          "Quiero un té",
+          "Quisiera un té por favor",
+          "Me gustaría un té por favor",
+          "Quiero un té por favor",
+          "Un té por favor",
+          "¿Me pone un té, por favor?"
+        ],
+        "clue": "Start with Quisiera. Tea is un té.",
+        "why": "Use un with té; a brief «Un té, por favor» also works at a café.",
+        "phonetic": "kee-SYEH-rah oon TEH, pohr fah-BOHR"
+      },
+      {
+        "en": "The café is out of tea. Ask for a piece of toast, please.",
+        "answer": "Quisiera una tostada, por favor.",
+        "accept": [
+          "Quisiera una tostada",
+          "Me gustaría una tostada",
+          "Quiero una tostada",
+          "Quisiera una tostada por favor",
+          "Me gustaría una tostada por favor",
+          "Quiero una tostada por favor",
+          "Una tostada por favor"
+        ],
+        "clue": "Toast here is una tostada.",
+        "why": "Tostada takes una, not un.",
+        "phonetic": "kee-SYEH-rah OO-nah tohs-TAH-dah, pohr fah-BOHR"
+      },
+      {
+        "en": "At a different café, ask for a glass of water, please.",
+        "answer": "Quisiera un vaso de agua, por favor.",
+        "accept": [
+          "Quisiera un vaso de agua",
+          "Quisiera un vaso de agua por favor",
+          "Quiero un vaso de agua",
+          "Quiero un vaso de agua por favor",
+          "Me gustaría un vaso de agua",
+          "Me gustaría un vaso de agua por favor",
+          "Un vaso de agua por favor"
+        ],
+        "clue": "A glass of water is un vaso de agua.",
+        "why": "Un goes with vaso. Use de to say what’s in the glass.",
+        "phonetic": "kee-SYEH-rah oon BAH-soh deh AH-gwah, pohr fah-BOHR"
+      }
+    ],
+    "preview": {
+      "en": "Ask for a hot chocolate, please.",
+      "answer": "Quisiera un chocolate caliente, por favor.",
+      "accept": [
+        "Me gustaría un chocolate caliente"
+      ],
+      "clue": "Hot chocolate is un chocolate caliente.",
+      "why": "Keep the request pattern and change the drink.",
+      "phonetic": "kee-SYEH-rah oon choh-koh-LAH-teh kah-LYEHN-teh, pohr fah-BOHR"
+    },
+    "phonetic": "kee-SYEH-rah oon kah-FEH, pohr fah-BOHR",
+    "soundBites": [
+      {
+        "es": "quiero",
+        "phonetic": "KYEH-roh",
+        "meaning": "I want"
+      },
+      {
+        "es": "quieres",
+        "phonetic": "KYEH-rehs",
+        "meaning": "you want (informal, singular)"
+      },
+      {
+        "es": "¿Quieres un café?",
+        "phonetic": "KYEH-rehs oon kah-FEH",
+        "meaning": "Would you like a coffee?"
+      }
+    ]
+  },
+  {
+    "id": "directions",
+    "name": "Ask directions",
+    "goal": "Ask where a place is.",
+    "rule": "¿Dónde está + the place? Use ¿Dónde están…? when asking about several things.",
+    "example": "¿Dónde está el museo?",
+    "sample": "Where is the museum?",
+    "note": "Dónde is accented in a question. Está works here for the location of a specific place.",
+    "q": [
+      {
+        "en": "Ask where the train station is.",
+        "answer": "¿Dónde está la estación de tren?",
+        "accept": [
+          "Dónde está la estación de tren",
+          "Dónde está la estación del tren",
+          "Dónde queda la estación de tren",
+          "Dónde queda la estación del tren"
+        ],
+        "clue": "The train station is la estación de tren.",
+        "why": "Estación is feminine: use la.",
+        "phonetic": "DOHN-deh ehs-TAH lah ehs-tah-SYOHN deh TREHN"
+      },
+      {
+        "en": "On a different street, ask where the pharmacy is.",
+        "answer": "¿Dónde está la farmacia?",
+        "accept": [
+          "Dónde está la farmacia",
+          "Dónde queda la farmacia",
+          "Dónde hay una farmacia"
+        ],
+        "clue": "The pharmacy is la farmacia.",
+        "why": "¿Dónde queda…? is another way to ask the location. ¿Dónde hay una farmacia? asks where you can find one.",
+        "phonetic": "DOHN-deh ehs-TAH lah fahr-MAH-syah"
+      },
+      {
+        "en": "At a museum, ask where the toilets are.",
+        "answer": "¿Dónde están los baños?",
+        "accept": [
+          "Dónde están los baños",
+          "Dónde quedan los baños",
+          "Dónde están los aseos",
+          "Dónde quedan los aseos"
+        ],
+        "clue": "The toilets can be los baños or los aseos. They’re plural.",
+        "why": "Use están with the plural. Los baños and los aseos are both useful words to recognise.",
+        "phonetic": "DOHN-deh ehs-TAHN lohs BAH-nyohs"
+      }
+    ],
+    "preview": {
+      "en": "Ask where the library is.",
+      "answer": "¿Dónde está la biblioteca?",
+      "accept": [
+        "¿Dónde queda la biblioteca?"
+      ],
+      "clue": "The library is la biblioteca.",
+      "why": "The place goes after está.",
+      "phonetic": "DOHN-deh ehs-TAH lah bee-blee-oh-TEH-kah"
+    },
+    "phonetic": "DOHN-deh ehs-TAH ehl moo-SEH-oh"
+  },
+  {
+    "id": "intro",
+    "name": "Introduce yourself",
+    "goal": "Say your name and give one detail about yourself.",
+    "rule": "Me llamo + name. Add Soy de + place when you say where you’re from.",
+    "example": "Me llamo Ana. Soy de Lima.",
+    "sample": "My name is Ana. I’m from Lima.",
+    "note": "«Soy Ana» is also a natural way to introduce yourself.",
+    "q": [
+      {
+        "en": "You’re playing Leo from Madrid. Give your name and where you’re from.",
+        "answer": "Me llamo Leo. Soy de Madrid.",
+        "accept": [
+          "Me llamo Leo Soy de Madrid",
+          "Soy Leo Soy de Madrid",
+          "Mi nombre es Leo Soy de Madrid",
+          "Me llamo Leo y soy de Madrid",
+          "Soy Leo de Madrid",
+          "Me llamo Leo Vengo de Madrid",
+          "Me llamo Leo y vengo de Madrid"
+        ],
+        "clue": "Start with Me llamo Leo. I’m from Madrid is Soy de Madrid.",
+        "why": "Keep both parts: the name and the place.",
+        "phonetic": "meh YAH-moh LEH-oh. soy deh mah-DREED"
+      },
+      {
+        "en": "At a class, introduce yourself as Sara from Bogotá.",
+        "answer": "Me llamo Sara. Soy de Bogotá.",
+        "accept": [
+          "Me llamo Sara Soy de Bogotá",
+          "Soy Sara Soy de Bogotá",
+          "Mi nombre es Sara Soy de Bogotá",
+          "Me llamo Sara y soy de Bogotá",
+          "Soy Sara de Bogotá",
+          "Me llamo Sara Vengo de Bogotá",
+          "Me llamo Sara y vengo de Bogotá"
+        ],
+        "clue": "Switch the name and place in the same two phrases.",
+        "why": "The frame stays the same even when the name and city change.",
+        "phonetic": "meh YAH-moh SAH-rah. soy deh boh-goh-TAH"
+      },
+      {
+        "en": "On a call, introduce yourself as Nico from Sevilla.",
+        "answer": "Me llamo Nico. Soy de Sevilla.",
+        "accept": [
+          "Me llamo Nico Soy de Sevilla",
+          "Soy Nico Soy de Sevilla",
+          "Mi nombre es Nico Soy de Sevilla",
+          "Me llamo Nico y soy de Sevilla",
+          "Soy Nico de Sevilla",
+          "Me llamo Nico Vengo de Sevilla",
+          "Me llamo Nico y vengo de Sevilla"
+        ],
+        "clue": "Use Me llamo for Nico and Soy de for Sevilla.",
+        "why": "Someone hearing this needs both your name and the city.",
+        "phonetic": "meh YAH-moh NEE-koh. soy deh seh-BEE-yah"
+      }
+    ],
+    "preview": {
+      "en": "Introduce yourself as Alba from Quito.",
+      "answer": "Me llamo Alba. Soy de Quito.",
+      "accept": [
+        "Soy Alba de Quito"
+      ],
+      "clue": "Give both your name and place.",
+      "why": "Use Soy de to show where you are from.",
+      "phonetic": "meh YAH-moh AHL-bah. soy deh KEE-toh"
+    },
+    "phonetic": "meh YAH-moh AH-nah. soy deh LEE-mah"
+  }
+];
+const key="bluxabi.transfer.pilot.v1";
+let m={}, saved=true;
+try { const raw=localStorage.getItem(key);const d=JSON.parse(raw??"{}");if(d&&typeof d==="object"&&!Array.isArray(d))m=d; }catch {saved=false;}
+let path=lessons[0], view="home", shown=0, demo=false, demoState={}, feedback="", draft="";
+const host=document.getElementById("lesson"), nav=document.getElementById("paths"), storage=document.getElementById("storage");
+function persist(){if(demo)return;try {localStorage.setItem(key,JSON.stringify(m));saved=true;}catch {saved=false;} storage.textContent=saved?"Progress stays in this browser. Typed answers are never saved.":"This browser can’t save progress here. You can still try the lessons, but return checks may not carry over.";}
+function el(tag,txt,parent=host){let e=document.createElement(tag);e.textContent=txt;parent.append(e);return e;}
+function button(label,fn,parent=host,secondary=false){const b=el("button",label,parent);b.type="button";if(secondary)b.className="secondary";b.onclick=fn;return b;}
+function title(s){let h=el("h2",s);h.id="current";h.tabIndex=-1;}
+function focusCurrent(){document.getElementById("current").focus();}
+function change(v){view=v;feedback="";draft="";render();focusCurrent();}
+function select(p){path=p;demo=false;demoState={};change("home");}
+for(const p of lessons){button(p.name,()=>select(p),nav,true);}
+function active(){return demo?demoState:m;}
+function begin(i,preview=false){shown=i;demo=preview;demoState={};change("question");}
+function fmt(t){return Number.isFinite(t)?new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(t):"after the previous step";}
+function pronunciation(parent, spanish, guide) {
+  if (!guide) return;
+  const line=el("p","",parent); line.className="sound-line";
+  el("span","English-style pronunciation: ",line);
+  const sounds=el("strong",guide,line); sounds.className="phonetic";
+  const controls=el("div","",parent); controls.className="actions";
+  const note=el("p","",parent); note.setAttribute("role","status"); note.className="note muted";
+  function play(rate) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+      note.textContent="Audio isn’t supported in this browser. You can still use the pronunciation guide."; return;
+    }
+    let speech=window.speechSynthesis;
+    let voices=speech.getVoices().filter(v=>v.localService && /^es(?:[-_]|$)/i.test(v.lang));
+    let voice=voices.find(v=>/^es[-_]MX$/i.test(v.lang)) || voices.find(v=>/^es[-_]US$/i.test(v.lang)) || voices[0];
+    if (!voice) { note.textContent="No on-device Spanish voice is available here. Enable a Spanish voice in your device settings, or use the guide above."; return; }
+    try {
+      speech.cancel();
+      const u=new window.SpeechSynthesisUtterance(spanish);
+      u.voice=voice;u.lang=voice.lang;u.rate=rate;
+      u.onstart=()=>{note.textContent="Playing Spanish audio ("+voice.lang+").";};
+      u.onend=()=>{note.textContent="Audio finished.";};
+      u.onerror=()=>{note.textContent="Audio couldn’t play here. The written guide is still available.";};
+      speech.speak(u);
+    } catch { note.textContent="Audio couldn’t play here. The written guide is still available."; }
+  }
+  const normal=button("Listen",()=>play(.92),controls,true);normal.setAttribute("aria-label","Listen to "+spanish);
+  const slow=button("Listen slowly",()=>play(.68),controls,true);slow.setAttribute("aria-label","Listen slowly to "+spanish);
+}
+function render() {
+  host.replaceChildren();
+  Array.from(nav.children).forEach((b,i)=>b.setAttribute("aria-pressed",String(lessons[i]===path)));
+  const id=path.id, q=demo?path.preview:path.q[shown];
+  if(view==="home"){
+    el("div","Three short practice checks").className="eyebrow"; title(path.name); el("p",path.goal); const wrap=el("div","");wrap.className="actions";
+    if(!BX.entry(m,id,0)?.doneAt) button("Learn the pattern",()=>change("teach"),wrap);
+    for(const [i,label] of ["First application","Next-day check","One-week check"].entries()){
+      const e=BX.entry(m,id,i), d=BX.due(m,id,i);
+      if(e?.doneAt)el("p",label+": "+(e.outcome==="independent"?"matched independently on the first try":"completed with support")+".");
+      else if(i>0&&Number.isFinite(d)&&Date.now()>=d)button("Start "+label.toLowerCase(),()=>begin(i),wrap);
+      else if(i>0&&Number.isFinite(d))el("p",label+" available "+fmt(d)+".").className="muted";
+    }
+    const det=el("details","");el("summary","Preview controls (practice only)",det);
+    button("Try a separate demo now",()=>begin(1,true),det,true);return;
+  }
+  if(view==="teach"){
+    el("div","See the pattern").className="eyebrow";title(path.name);
+    el("p",path.rule); const ex=el("p","");ex.className="example";const sp=el("strong",path.example,ex);sp.lang="es";el("span",path.sample,ex);el("p",path.note);
+    pronunciation(host,path.example,path.phonetic);
+    if(path.soundBites?.length) {
+      const bits=el("details","",host);el("summary","Quick pronunciation: quiero and quieres",bits);
+      el("p","KYEH is one syllable. Tap the r lightly rather than holding it like an English r.",bits);
+      for(const b of path.soundBites){const name=el("h3",b.es,bits);name.lang="es";el("p",b.meaning,bits);pronunciation(bits,b.es,b.phonetic);}
+    }
+    el("p","CAPS mark the stressed syllable. Keep vowels short and steady. English spelling is only a guide; regional accents vary.").className="note muted";
+    button("Use it in a new situation",()=>begin(0));return;
+  }
+  const e=BX.entry(active(),id,shown);
+  el("div",demo?"Preview only · no progress saved":["First application","Next-day check","One-week check"][shown]).className="eyebrow";
+  title(q.en);
+  if(e?.doneAt){
+    el("p",e.outcome==="independent"?"That matched on the first try without a hint.":"Complete with support. This does not count as an independent first try.").className="badge";
+    const sp=el("p",q.answer);sp.lang="es";sp.className="example";
+    el("p",q.why);pronunciation(host,q.answer,q.phonetic);button("Back to paths",()=>{demo=false;change("home");});return;
+  }
+  let form=el("form","");let label=el("label","Type what you’d say in Spanish",form);label.htmlFor="answer";
+  let input=el("input","",form);input.id="answer";input.lang="es";input.autocomplete="off";input.autocapitalize="off";input.spellcheck=false;input.maxLength=240;input.value=draft;
+  input.oninput=()=>draft=input.value;
+  let row=el("div","",form);row.className="actions";
+  let check=el("button","Check my reply",row);check.type="submit";
+  button("Give me a hint",()=>{BX.record(active(),id,shown,"hint",Date.now());persist();tell(q.clue);},row,true);
+  button("Show example answer",()=>{BX.record(active(),id,shown,"reveal",Date.now());persist();tell(q.answer+" "+q.why,true);},row,true);
+  let output=el("div","",host);output.className="result";output.id="feedback";output.setAttribute("role","status");
+  function tell(message,reveal=false){output.replaceChildren();el("p",message,output);if(reveal){ pronunciation(output,q.answer,q.phonetic); button("Finish with support",()=>{BX.record(active(),id,shown,"finish",Date.now());persist();render();focusCurrent();},output,true); }}
+  form.onsubmit=(ev)=>{ev.preventDefault();const grade=BX.score(input.value,q);if(grade==="empty"){tell("Type a reply or try a hint.");return;}
+    BX.record(active(),id,shown,"check",Date.now(),grade);persist();
+    if(grade==="match"){draft="";render();focusCurrent();}
+    else if(grade==="accent")tell("Your words match a reviewed reply. Check the written accents, then try again. The retry won’t count as a first try.");
+    else tell("I can’t verify that wording here. It may still be valid. Try a hint or compare with the example.");
+  };
+  button("Back to paths",()=>{demo=false;change("home");},host,true);
+}
+let resetArmed=false;
+document.getElementById("reset").onclick=()=>{const msg=document.getElementById("resetMsg");if(!resetArmed){resetArmed=true;msg.textContent="Press Clear again to confirm.";return;}resetArmed=false;m={};demo=false;try{localStorage.removeItem(key);}catch{}persist();change("home");msg.textContent="This pilot’s progress was cleared.";};
+persist();render();
+</script></html>

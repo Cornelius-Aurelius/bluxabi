@@ -12,10 +12,13 @@ self.addEventListener('message',event=>{if(event.data&&event.data.type==='SKIP_W
 async function navigationResponse(request){
   try{
     const response=await fetch(request);
-    if(response&&response.ok){const cache=await caches.open(CACHE);cache.put('./index.html',response.clone())}
+    if(response&&response.ok){const cache=await caches.open(CACHE);await cache.put(request,response.clone());
+      if(new URL(request.url).pathname===new URL('./',self.registration.scope).pathname) await cache.put('./index.html',response.clone())}
     return response
   }catch(err){
-    return (await caches.match(request))||(await caches.match('./index.html'))||Response.error()
+    const home=new URL('./',self.registration.scope);
+    const path=new URL(request.url).pathname;
+    return (await caches.match(request,{ignoreSearch:true}))||((path===home.pathname||path===new URL('index.html',home).pathname)?await caches.match('./index.html'):null)||Response.error()
   }
 }
 async function assetResponse(request){
