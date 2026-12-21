@@ -1,0 +1,15 @@
+/* Keep both game modes usable without a mouse. */
+@media (pointer: coarse), (max-width: 680px) {
+  html body [data-view-panel="game"] :is(.pattern-quest button, .everyday-game-tabs button, #gameModePanel button) {
+    min-block-size: 44px;
+    touch-action: manipulation;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body:has([data-view-panel="game"].active) :is(.topbar, .primary-nav) {
+    position: static;
+  }
+  body:has([data-view-panel="game"].active) .quest-focused .quest-play {
+    min-block-size: 0;
+  }
+}
